@@ -1,0 +1,38 @@
+name: Probe results sources
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/probe.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch candidate pages
+        run: |
+          mkdir out && cd out
+          UA="LottoSkanerResultsBot/1.0 (+https://github.com/Arek-design/lotto-skaner)"
+          i=0
+          for url in \
+            https://www.wynikilotto.net.pl/robots.txt \
+            https://www.wynikilotto.net.pl/lotto/wyniki/ \
+            https://www.wynikilotto.net.pl/lotto/wyniki/01-gru-2026/ \
+            https://www.wynikilotto.net.pl/mini-lotto/wyniki/ \
+            https://www.wynikilotto.net.pl/eurojackpot/wyniki/ \
+            https://megalotto.pl/robots.txt \
+            https://megalotto.pl/wyniki/lotto \
+            https://megalotto.pl/wyniki/mini-lotto \
+            https://megalotto.pl/wyniki/eurojackpot ; do
+            i=$((i+1))
+            code=$(curl -sL --max-time 30 -A "$UA" -o "p$i.html" -w "%{http_code}" "$url" || echo ERR)
+            echo "p$i $code $(wc -c < p$i.html 2>/dev/null) $url" >> INDEX.txt
+            sleep 2
+          done
+      - name: Publish
+        run: |
+          cd out
+          git init -q -b probe-output && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm probe
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" probe-output
