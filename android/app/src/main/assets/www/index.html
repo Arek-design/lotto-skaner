@@ -156,7 +156,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 28px;font-size:13p
     </section>
   </div>
 </main>
-<footer>Wyniki są aktualizowane co wieczór po losowaniach. Aplikacja nie jest powiązana z Totalizatorem Sportowym. Gry liczbowe tylko dla osób 18+. Aplikacja wyświetla reklamy.<br><button class="linkish" id="discLink">Zastrzeżenie i warunki</button> · <button class="linkish" id="ppLink">Polityka prywatności</button><span id="privWrap" class="hidden"> · <button class="linkish" id="privBtn">Ustawienia prywatności i reklam</button></span></footer>
+<footer>Wyniki są aktualizowane co wieczór po losowaniach. Aplikacja nie jest powiązana z Totalizatorem Sportowym. Gry liczbowe tylko dla osób 18+.<br><button class="linkish" id="discLink">Zastrzeżenie i warunki</button> · <button class="linkish" id="ppLink">Polityka prywatności</button></footer>
 
 <div class="modal" id="disc" role="dialog" aria-modal="true" aria-labelledby="discT" hidden>
   <div class="sheet">
@@ -326,7 +326,6 @@ async function loadResults(){
   }catch(e){setPill(DRAWS.length?"Offline · zapisane wyniki":"Brak połączenia",true)}
   renderAll();
 }
-window.onPrivacyStatus=req=>{$("privWrap").classList.toggle("hidden",!req)};
 window.onAppResume=()=>{if(Date.now()-lastFetch>10*60*1000)loadResults()};
 
 /* ---------- scanning (on-device text recognition) ---------- */
@@ -396,7 +395,6 @@ document.addEventListener("click",e=>{
   if(b.id==="pill"){lastFetch=0;loadResults();return}
   if(b.id==="discLink"){showDisc(false);return}
   if(b.id==="ppLink"){if(NATIVE)NATIVE.openLink(PRIVACY_URL);else window.open(PRIVACY_URL,"_blank");return}
-  if(b.id==="privBtn"){if(NATIVE)NATIVE.showPrivacyOptions();return}
   if(b.dataset.g){game=b.dataset.g;if(T&&T.game!==game&&!T.rows.some(r=>r.n.length))T=null;renderAll();return}
   if(b.id==="scanBtn"){startScan("camera");return}
   if(b.id==="galBtn"){startScan("gallery");return}
@@ -433,7 +431,6 @@ if(!NATIVE&&!window.__DEMO){$("scanBtn").classList.add("hidden");$("galLine").cl
 renderAll();
 if(store.get("ls.disclaimer",null)!==DISC_VER)showDisc(true);
 if(!window.__DEMO)loadResults();
-try{if(NATIVE&&NATIVE.privacyOptionsRequired())window.onPrivacyStatus(true)}catch(e){}
 }
 </script>
 </body>

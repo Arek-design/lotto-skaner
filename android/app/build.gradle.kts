@@ -5,9 +5,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val admobAppId: String = providers.gradleProperty("admobAppId").get()
-val admobBannerId: String = providers.gradleProperty("admobBannerId").get()
-
 android {
     namespace = "pl.lottoskaner"
     compileSdk = 36
@@ -19,8 +16,6 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("appVersionCode").get().toInt()
         versionName = providers.gradleProperty("appVersionName").get()
-        manifestPlaceholders["admobAppId"] = admobAppId
-        resValue("string", "admob_banner_id", admobBannerId)
     }
 
     buildTypes {
@@ -43,6 +38,4 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
-    implementation("com.google.android.gms:play-services-ads:24.4.0")
-    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
 }
