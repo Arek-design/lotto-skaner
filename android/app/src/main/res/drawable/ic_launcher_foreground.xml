@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- scan brackets -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M30,40 V30 H40 M78,40 V30 H68 M30,68 V78 H40 M78,68 V78 H68" />
+    <!-- lottery ball -->
+    <path android:fillColor="#E0A400" android:pathData="M54,34 a20,20 0 1,0 0.01,0 z" />
+    <path android:fillColor="#FFC928" android:pathData="M53,35 a18,18 0 1,0 0.01,0 z" />
+    <path android:fillColor="#FFF1B0" android:pathData="M47,41 a5,5 0 1,0 0.01,0 z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,42 a11,11 0 1,0 0.01,0 z" />
+    <path android:strokeColor="#1D3FC4" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M48.5,47.5 H59.5 L52.5,61.5" />
+</vector>

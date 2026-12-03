@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; connect-src https://raw.githubusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Lotto Skaner</title>
+<style>
+/* VOICE: quick, cheerful utility — check a ticket in ten seconds, no fuss.
+   IDEA: the draw studio and the printed ticket: big drawn balls on a cobalt stage, your ticket as a thermal slip.
+   PICTURE: the latest drawn balls, large, on the stage band; hits light up yellow on the slip.
+   COLOUR and TYPE: cobalt stage, sunflower balls, signal red for wins; heavy system sans for balls and titles, monospace for the slip.
+   LAYOUT: phone column — stage, actions, slip, saved tickets; two columns from 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1029);--ink:light-dark(#0d1430,#eef1ff);--mute:light-dark(#5b6385,#a6aed6);
+--stage:light-dark(#1d3fc4,#14287e);--stage2:light-dark(#2b56e8,#1d3aa8);--ball:#ffc928;--ballInk:#241a00;--red:#e8283c;
+--card:light-dark(#f4f6fd,#121a3d);--line:light-dark(#dde2f3,#26305c);--paper:light-dark(#ffffff,#f7f5ee);--paperInk:#1c1c1c;
+--sans:Roboto,"Segoe UI",system-ui,sans-serif;--mono:"Roboto Mono","Droid Sans Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.stage{background:radial-gradient(120% 90% at 50% 0%,var(--stage2),var(--stage) 60%);color:#fff;padding:14px max(4vw,16px) 24px}
+.top{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto}
+.logo{width:34px;height:34px;flex:none}
+.top h1{font-size:22px;font-weight:900;margin:0;letter-spacing:-.01em}
+.pill{margin-inline-start:auto;font-size:13px;background:rgba(255,255,255,.14);color:#fff;border:0;padding:6px 11px;border-radius:99px;white-space:nowrap;min-height:32px}
+.pill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7dffb0;margin-inline-end:6px;vertical-align:1px}
+.pill.warn i{background:#ffb347}
+.wrap{max-width:1100px;margin:0 auto}
+.tabs{display:flex;gap:6px;margin:16px 0 16px;background:rgba(0,0,0,.18);padding:4px;border-radius:14px}
+.tabs button{flex:1;border:0;background:none;color:#fff;padding:10px 6px;border-radius:11px;font-weight:700;font-size:15px;min-height:44px}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--stage)}
+.drawhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.drawhead h2{font-size:15px;font-weight:600;margin:0;opacity:.85}
+.drawhead select{background:rgba(255,255,255,.14);border:0;border-radius:10px;padding:8px 10px;font-size:16px;color:#fff;min-height:40px}
+.drawhead select option{color:#000}
+.balls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.big .ball{width:clamp(42px,12vw,58px);height:clamp(42px,12vw,58px);font-size:clamp(18px,5vw,24px)}
+.ball{display:inline-grid;place-items:center;border-radius:50%;font-weight:900;width:34px;height:34px;font-size:15px;
+background:radial-gradient(circle at 32% 28%,#fff6c9 0 14%,var(--ball) 46%,#e0a400);color:var(--ballInk);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.ball.eu{background:radial-gradient(circle at 32% 28%,#ffd7dc 0 14%,#ff5b6e 46%,#c0122a);color:#fff}
+.sub{font-size:14px;opacity:.85;margin:6px 0 0}
+.plusrow{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+.plusrow .lbl{font-size:13px;font-weight:700;opacity:.85}
+.plusrow .ball{width:38px;height:38px;font-size:16px;background:#fff;color:var(--stage)}
+.empty{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;margin-top:12px;font-size:15px}
+main{padding:20px max(4vw,16px) 30px}
+.grid{display:grid;gap:22px;max-width:1100px;margin:0 auto}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:'act tic' 'sav tic';grid-template-rows:auto 1fr;align-items:start}#actSec{grid-area:act}#ticketSec{grid-area:tic}#savSec{grid-area:sav}}
+.actions{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:16px;min-height:56px;padding:12px 18px;font-weight:800;font-size:17px;width:100%}
+.btn.primary{background:var(--red);color:#fff;box-shadow:0 4px 0 #a8121f}
+.btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #a8121f}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn svg{width:24px;height:24px;flex:none}
+.small{font-size:14px;color:var(--mute);text-align:center;margin:0}
+.linkish{color:light-dark(#1d3fc4,#9db7ff);text-decoration:underline;background:none;border:0;padding:4px 2px;font-size:14px;min-height:32px}
+h3{font-size:19px;font-weight:800;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.slip{background:var(--paper);color:var(--paperInk);border-radius:6px 6px 0 0;padding:16px 16px 22px;font-family:var(--mono);font-size:14px;position:relative;
+box-shadow:0 10px 30px rgba(10,20,60,.14);--zig:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/14px 14px repeat-x,linear-gradient(225deg,var(--paper) 50%,transparent 50%) 0 0/14px 14px repeat-x}
+.slip::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px;background:var(--zig)}
+.slip .hd{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #9a9a9a;padding-bottom:8px;margin-bottom:8px;flex-wrap:wrap}
+.slip .hd b{font-weight:700}
+.verdict{font-family:var(--sans);font-weight:900;font-size:clamp(24px,6.5vw,32px);line-height:1.1;margin:4px 0 6px}
+.verdict.win{color:var(--red)}.verdict.maybe{color:#b06a00}.verdict.none{color:#444}
+.vnote{font-family:var(--sans);font-size:15px;color:#444;margin:0 0 10px}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;column-gap:8px;row-gap:6px;align-items:center;padding:8px 6px;border-radius:10px}
+.row .tag{grid-column:2;justify-self:start}
+.row .rowx{grid-column:3;grid-row:1}
+.row+.row{border-top:1px dotted #bbb}
+.row.active{background:#fff4c7}
+.row .k{font-weight:700}
+.row .balls{margin:0;gap:5px}
+.row .ball{width:30px;height:30px;font-size:13px;box-shadow:none}
+.row .ball.miss{background:none;box-shadow:inset 0 0 0 1.5px #9a9a9a;color:#333}
+.row .ball.slot{background:none;border:1.5px dashed #bbb;color:transparent}
+.row .ball.euMiss{background:none;border:1.5px solid #e88a95;color:#b0102a}
+.tag{font-family:var(--sans);font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:#ececec;color:#333;white-space:nowrap}
+.tag.win{background:var(--red);color:#fff}.tag.maybe{background:#ffe2ad;color:#6b3f00}
+.rowx{background:none;border:0;color:#999;font-size:22px;width:40px;height:40px;padding:0}
+.plusres{margin-top:10px;padding-top:8px;border-top:1px dashed #9a9a9a}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 0}
+.ctrls select,.ctrls .chk{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px}
+.chk{display:flex;align-items:center;gap:8px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.sbtn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:700}
+.sbtn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.picker p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.pgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pgrid.eu{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:10px}
+.pgrid button{aspect-ratio:1;border:1px solid var(--line);background:var(--bg);border-radius:50%;font-weight:700;font-size:15px;min-height:40px;padding:0}
+.pgrid button.on{background:var(--ball);color:var(--ballInk);border-color:#e0a400}
+.pgrid.eu button.on{background:#ff5b6e;color:#fff;border-color:#c0122a}
+.status{font-size:15px;margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.status.err{border-color:var(--red)}
+.saved{display:grid;gap:8px}
+.sv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.sv button.open{all:unset;cursor:pointer;display:block;min-height:40px}
+.sv b{display:block;font-size:15px}.sv span{font-size:13px;color:var(--mute)}
+details{margin-top:12px;font-size:14px}
+.stage details{color:rgba(255,255,255,.78)}.stage summary{cursor:pointer;min-height:32px}
+details input{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.spin{display:inline-block;vertical-align:-3px;margin-inline-end:8px;width:18px;height:18px;border:3px solid rgba(29,63,196,.25);border-top-color:#1d3fc4;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.hidden{display:none!important}
+footer{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 28px;font-size:13px;color:var(--mute)}
+.modal{position:fixed;inset:0;background:rgba(6,10,30,.62);display:grid;align-items:end;justify-items:center;z-index:10;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--bg);color:var(--ink);border-radius:22px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet h2{font-size:24px;font-weight:900;margin:0 0 10px;line-height:1.15}
+.sheet p{margin:0 0 12px;font-size:15.5px}
+.sheet details{color:var(--mute);margin:0 0 16px}
+@media(min-width:700px){.modal{align-items:center}}
+</style>
+</head>
+<body>
+<header class="stage">
+  <div class="top">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="lg" cx=".32" cy=".28" r=".75"><stop offset=".12" stop-color="#fff6c9"/><stop offset=".55" stop-color="#ffc928"/><stop offset="1" stop-color="#d99a00"/></radialGradient></defs><circle cx="20" cy="20" r="17" fill="url(#lg)"/><path d="M11 13v-3h6M29 13v-3h-6M11 27v3h6M29 27v3h-6" stroke="#1d3fc4" stroke-width="2.6" fill="none" stroke-linecap="round"/><text x="20" y="25" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="14" fill="#241a00">7</text></svg>
+    <h1>Lotto Skaner</h1>
+    <button class="pill warn" id="pill" aria-label="Odśwież wyniki"><i></i>Wczytuję wyniki…</button>
+  </div>
+  <div class="wrap">
+    <div class="tabs" role="group" aria-label="Gra" id="tabs"></div>
+    <div id="draw"></div>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <section id="actSec">
+      <div class="actions">
+        <button class="btn primary" id="scanBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 12h10"/></svg>
+          Zeskanuj kupon
+        </button>
+        <p class="small" id="galLine">lub <button class="linkish" id="galBtn">wybierz zdjęcie z galerii</button></p>
+        <button class="btn ghost" id="manualBtn">Wpisz liczby ręcznie</button>
+      </div>
+      <div id="scanStatus" class="status hidden" role="status"></div>
+    </section>
+
+    <section id="ticketSec" class="hidden" aria-live="polite">
+      <div class="slip" id="slip"></div>
+      <div class="picker card hidden" id="picker" style="margin-top:26px"></div>
+      <div class="ctrls" id="ctrls"></div>
+    </section>
+
+    <section id="savSec">
+      <h3>Moje kupony</h3>
+      <div class="saved" id="saved"></div>
+    </section>
+  </div>
+</main>
+<footer>Wyniki są aktualizowane co wieczór po losowaniach. Aplikacja nie jest powiązana z Totalizatorem Sportowym. Gry liczbowe tylko dla osób 18+. Aplikacja wyświetla reklamy.<br><button class="linkish" id="discLink">Zastrzeżenie i warunki</button> · <button class="linkish" id="ppLink">Polityka prywatności</button><span id="privWrap" class="hidden"> · <button class="linkish" id="privBtn">Ustawienia prywatności i reklam</button></span></footer>
+
+<div class="modal" id="disc" role="dialog" aria-modal="true" aria-labelledby="discT" hidden>
+  <div class="sheet">
+    <h2 id="discT">Zanim zaczniesz</h2>
+    <p><b>Korzystasz z aplikacji Lotto Skaner na własną odpowiedzialność.</b></p>
+    <p>Wyniki losowań i wynik sprawdzenia kuponu mają wyłącznie charakter informacyjny. Mogą być niepełne, opóźnione lub błędne, na przykład gdy zdjęcie kuponu zostanie źle odczytane.</p>
+    <p>Twórca aplikacji nie ponosi odpowiedzialności za jakiekolwiek straty, w tym za przeoczone lub nieodebrane wygrane. Zanim wyrzucisz kupon, sprawdź go w punkcie sprzedaży lub na lotto.pl i pamiętaj o terminie odbioru wygranej.</p>
+    <p>Aplikacja nie jest powiązana z Totalizatorem Sportowym. Gry liczbowe są przeznaczone wyłącznie dla osób pełnoletnich (18+).</p>
+    <details><summary>English</summary><p style="margin-top:8px">You use this app at your own risk. Draw results and ticket checks are for information only and may be incomplete, delayed or wrong, for example if a ticket photo is misread. The creator is not liable for any losses, including missed or unclaimed winnings. Always verify your ticket at a retailer or on lotto.pl before discarding it. Not affiliated with Totalizator Sportowy. 18+ only.</p></details>
+    <button class="btn primary" id="discOk">Rozumiem i akceptuję</button>
+  </div>
+</div>
+
+<script>
+{
+const PRIVACY_URL="https://arek-design.github.io/lotto-skaner/privacy.html";
+const RESULTS_URL="https://raw.githubusercontent.com/Arek-design/lotto-skaner/main/results.json";
+const DISC_VER="1";
+const GAMES={
+  lotto:{name:"Lotto",pick:6,max:49,days:"wtorki, czwartki i soboty"},
+  mini:{name:"Mini Lotto",pick:5,max:42,days:"codziennie"},
+  ej:{name:"Eurojackpot",pick:5,max:50,extra:2,emax:12,days:"wtorki i piątki"}
+};
+const EJ={"5+2":"I","5+1":"II","5+0":"III","4+2":"IV","4+1":"V","3+2":"VI","4+0":"VII","2+2":"VIII","3+1":"IX","3+0":"X","1+2":"XI","2+1":"XII"};
+const DOW=["nd","pn","wt","śr","czw","pt","sob"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmt=s=>{if(!s)return"";const d=pd(s);return DOW[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear()};
+const today=()=>iso(new Date());
+const ball=(n,c="")=>`<span class="ball ${c}">${n|0}</span>`;
+const traf=n=>n+" "+(n===1?"trafienie":(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?"trafienia":"trafień");
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const NATIVE=window.AndroidBridge||null;
+
+let game="lotto",DRAWS=[],LOCAL=[],SAVED=[],lastFetch=0;
+let viewDate={},T=null,active=0,editing=false;
+
+const ints=(a,max)=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=max))]:[];
+function validDraw(d){
+  if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date||""))return null;
+  const key=d.game==="plus"?"lotto":d.game, g=GAMES[key]; if(!g)return null;
+  const main=ints(d.main,g.max).sort((a,b)=>a-b); if(main.length!==g.pick)return null;
+  const extra=g.extra?ints(d.extra,g.emax).sort((a,b)=>a-b):[];
+  if(g.extra&&extra.length!==g.extra)return null;
+  return {game:d.game,date:d.date,main,extra};
+}
+const all=()=>[...LOCAL,...DRAWS];
+const drawsOf=k=>all().filter(d=>d.game===k).sort((a,b)=>b.date.localeCompare(a.date));
+function findDraw(k,date){const l=drawsOf(k);return date?l.find(d=>d.date===date)||null:l[0]||null}
+
+/* ---------- stage ---------- */
+function renderTabs(){$("tabs").innerHTML=Object.entries(GAMES).map(([k,g])=>`<button data-g="${k}" aria-pressed="${k===game}">${g.name}</button>`).join("")}
+function renderDraw(){
+  const g=GAMES[game], list=drawsOf(game), sel=viewDate[game]||(list[0]&&list[0].date), d=list.find(x=>x.date===sel);
+  let h="";
+  if(!d){h=`<div class="empty">Brak zapisanych wyników ${esc(g.name)}. Losowania: ${g.days}. Nowe wyniki pojawią się tu same po losowaniu.</div>`}
+  else{
+    h=`<div class="drawhead"><h2>Losowanie</h2><select id="drawSel" aria-label="Data losowania">${list.slice(0,40).map(x=>`<option value="${x.date}"${x.date===d.date?" selected":""}>${fmt(x.date)}</option>`).join("")}</select></div>
+    <div class="balls big">${d.main.map(n=>ball(n)).join("")}${d.extra.map(n=>ball(n,"eu")).join("")}</div>`;
+    if(g.extra)h+=`<p class="sub">Żółte: 5 z 50 · czerwone: 2 euroliczby z 12</p>`;
+    if(game==="lotto"){const p=findDraw("plus",d.date);if(p)h+=`<div class="plusrow"><span class="lbl">Lotto Plus</span><div class="balls">${p.main.map(n=>ball(n)).join("")}</div></div>`}
+  }
+  h+=`<details><summary>Wpisz wyniki samodzielnie</summary><input id="manualDraw" inputmode="numeric" placeholder="${g.extra?"np. 18 23 25 37 39 + 2 10":"np. "+Array.from({length:g.pick},(_,i)=>i*7+3).join(" ")}" aria-label="Wylosowane liczby"></details>`;
+  $("draw").innerHTML=h;
+}
+function setPill(text,warn){const p=$("pill");p.className="pill"+(warn?" warn":"");p.innerHTML="<i></i>"+esc(text)}
+function pillFromData(){const l=DRAWS.map(d=>d.date).sort().pop();setPill(l?"Wyniki do "+fmt(l).slice(fmt(l).indexOf(" ")+1):"Czekam na wyniki",!l)}
+
+/* ---------- checking ---------- */
+function rowResult(key,row,d){
+  const n=row.n.filter(x=>d.main.includes(x)).length, e=(row.e||[]).filter(x=>d.extra.includes(x)).length;
+  let tier="",cls="";
+  if(key==="lotto"&&n>=3){tier=["IV","III","II","I"][n-3]+" stopień";cls="win"}
+  if(key==="mini"&&n>=3){tier=["III","II","I"][n-3]+" stopień";cls="win"}
+  if(key==="plus"){if(n===6){tier="I st. · 1 mln zł";cls="win"}else if(n===5){tier="II st. · 3 500 zł";cls="win"}else if(n>=3){tier="sprawdź na lotto.pl";cls="maybe"}}
+  if(key==="ej"&&EJ[n+"+"+e]){tier=EJ[n+"+"+e]+" stopień";cls="win"}
+  return {n,e,tier,cls};
+}
+const complete=(r,g)=>r.n.length===g.pick&&(!g.extra||(r.e||[]).length===g.extra);
+function evaluate(t){
+  const g=GAMES[t.game], rows=t.rows.filter(r=>complete(r,g)), parts=[], keys=[t.game];
+  if(t.game==="lotto"&&t.plus)keys.push("plus");
+  for(const k of keys){const d=findDraw(k,t.date);parts.push({k,d,res:d?rows.map(r=>rowResult(k,r,d)):[]})}
+  const wins=parts.flatMap(p=>p.res.filter(r=>r.cls==="win")), maybes=parts.flatMap(p=>p.res.filter(r=>r.cls==="maybe"));
+  return {parts,rows,wins,maybes,best:Math.max(0,...parts.flatMap(p=>p.res.map(r=>r.n))),ready:!!parts[0].d};
+}
+
+/* ---------- ticket slip ---------- */
+function newTicket(k){return {id:"t"+Date.now().toString(36),game:k,date:(findDraw(k)||{}).date||"",plus:k==="lotto",rows:[{n:[],e:[]}]}}
+function nextDraw(k){const want={lotto:[2,4,6],mini:[0,1,2,3,4,5,6],ej:[2,5]}[k],d=new Date();for(let i=0;i<8;i++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);if(want.includes(x.getDay()))return iso(x)}}
+function renderSlip(){
+  if(!T){$("ticketSec").classList.add("hidden");return}
+  $("ticketSec").classList.remove("hidden");
+  const g=GAMES[T.game], ev=evaluate(T), ref=ev.parts[0].d;
+  let v="",vc="none",note="";
+  if(!ev.rows.length){v="Uzupełnij zakład";note=`Zaznacz ${g.pick} liczb${g.extra?" i "+g.extra+" euroliczby":""} w każdym zakładzie.`}
+  else if(!ev.ready){v="Czeka na losowanie";vc="maybe";note=T.date?`Wyniki z ${fmt(T.date)} pojawią się tu same po losowaniu. Zapisz kupon, żeby go nie zgubić.`:"Brak wyników dla tej gry."}
+  else if(ev.wins.length){v="Wygrana!";vc="win";note=(ev.wins.length===1?"Jeden zakład wygrywa":ev.wins.length+" wygrywające zakłady")+" — potwierdź w punkcie lub na lotto.pl."}
+  else if(ev.maybes.length){v="Możliwa wygrana";vc="maybe";note="Masz trafienia w Lotto Plus — sprawdź tabelę wygranych na lotto.pl."}
+  else{v="Tym razem bez wygranej";note=`Najwięcej trafień w jednym zakładzie: ${ev.best}.`}
+  let h=`<div class="hd"><b>${esc(g.name)}${T.game==="lotto"&&T.plus?" + Plus":""}</b><span>${T.date?fmt(T.date):"—"}</span></div>
+  <div class="verdict ${vc}">${v}</div><p class="vnote">${esc(note)}</p>`;
+  h+=T.rows.map((r,i)=>{
+    const res=complete(r,g)&&ref?rowResult(T.game,r,ref):null;
+    const nb=Array.from({length:g.pick},(_,j)=>r.n[j]).map(n=>n==null?`<span class="ball slot">0</span>`:ball(n,ref&&!ref.main.includes(n)?"miss":"")).join("");
+    const eb=g.extra?Array.from({length:g.extra},(_,j)=>r.e[j]).map(n=>n==null?`<span class="ball slot">0</span>`:ball(n,ref&&!ref.extra.includes(n)?"euMiss":"eu")).join(""):"";
+    const del=editing?`<button class="rowx" data-del="${i}" aria-label="Usuń zakład ${String.fromCharCode(65+i)}">×</button>`:"";
+    const tag=res?`<span class="tag ${res.cls}">${res.tier?esc(res.tier):(g.extra?res.n+"+"+res.e+" traf.":traf(res.n))}</span>`:"";
+    return `<div class="row${editing&&i===active?" active":""}" data-row="${i}"><span class="k">${String.fromCharCode(65+i)}</span><div class="balls">${nb}${eb}</div>${del}${tag}</div>`;
+  }).join("");
+  if(T.game==="lotto"&&T.plus){const p=ev.parts[1];
+    h+=`<div class="plusres"><b>Lotto Plus</b> ${p.d?ev.rows.map(r=>{const x=rowResult("plus",r,p.d);return `<div class="row"><span class="k">${String.fromCharCode(65+T.rows.indexOf(r))}</span><span>${traf(x.n)}</span>${x.tier?`<span class="tag ${x.cls}">${esc(x.tier)}</span>`:""}</div>`}).join(""):"<div class='vnote'>Brak wyników Lotto Plus z tego dnia.</div>"}</div>`}
+  $("slip").innerHTML=h;
+  const dates=drawsOf(T.game).map(d=>d.date); if(T.date&&!dates.includes(T.date))dates.unshift(T.date);
+  const nd=nextDraw(T.game); if(nd&&!dates.includes(nd))dates.unshift(nd);
+  dates.sort((a,b)=>b.localeCompare(a));
+  $("ctrls").innerHTML=`<select id="tDate" aria-label="Losowanie z kuponu">${dates.slice(0,40).map(x=>`<option value="${x}"${x===T.date?" selected":""}>${fmt(x)}${findDraw(T.game,x)?"":" (czeka)"}</option>`).join("")}</select>
+  ${T.game==="lotto"?`<label class="chk"><input type="checkbox" id="tPlus"${T.plus?" checked":""}> Lotto Plus</label>`:""}
+  <button class="sbtn" id="tEdit">${editing?"Gotowe":"Popraw liczby"}</button>
+  ${editing?`<button class="sbtn" id="tAdd">+ Zakład</button>`:""}
+  <button class="sbtn dark" id="tSave">${SAVED.some(s=>s.id===T.id)?"Zapisano ✓":"Zapisz kupon"}</button>`;
+  renderPicker();
+}
+function renderPicker(){
+  const p=$("picker"); if(!editing||!T){p.classList.add("hidden");return}
+  p.classList.remove("hidden");
+  const g=GAMES[T.game], r=T.rows[active]||T.rows[0];
+  let h=`<p>Zakład ${String.fromCharCode(65+active)}: wybierz ${g.pick} liczb (${r.n.length}/${g.pick})</p><div class="pgrid">${Array.from({length:g.max},(_,i)=>i+1).map(n=>`<button data-n="${n}" class="${r.n.includes(n)?"on":""}" aria-pressed="${r.n.includes(n)}">${n}</button>`).join("")}</div>`;
+  if(g.extra)h+=`<p style="margin-top:12px">Euroliczby (${r.e.length}/${g.extra})</p><div class="pgrid eu">${Array.from({length:g.emax},(_,i)=>i+1).map(n=>`<button data-e="${n}" class="${r.e.includes(n)?"on":""}" aria-pressed="${r.e.includes(n)}">${n}</button>`).join("")}</div>`;
+  p.innerHTML=h;
+}
+function toggle(kind,n){
+  const g=GAMES[T.game], r=T.rows[active], arr=kind==="n"?r.n:r.e, lim=kind==="n"?g.pick:g.extra, i=arr.indexOf(n);
+  if(i>=0)arr.splice(i,1); else if(arr.length<lim)arr.push(n);
+  arr.sort((a,b)=>a-b);
+  if(complete(r,g)){const nx=T.rows.findIndex(x=>!complete(x,g));if(nx>=0)active=nx}
+  renderSlip();
+}
+
+/* ---------- saved tickets (on this phone) ---------- */
+function renderSaved(){
+  if(!SAVED.length){$("saved").innerHTML=`<p class="small" style="text-align:start">Zapisane kupony sprawdzą się same, gdy pojawią się wyniki.</p>`;return}
+  $("saved").innerHTML=SAVED.map((t,i)=>{
+    const g=GAMES[t.game]; if(!g)return""; const ev=evaluate(t);
+    const st=!ev.ready?["czeka","maybe"]:ev.wins.length?["wygrana!","win"]:ev.maybes.length?["sprawdź Plus","maybe"]:["bez wygranej",""];
+    return `<div class="sv"><button class="open" data-open="${i}"><b>${esc(g.name)}${t.game==="lotto"&&t.plus?" + Plus":""}</b><span>${t.date?fmt(t.date):"—"} · ${t.rows.length} zakł.</span></button><span class="tag ${st[1]}">${st[0]}</span><button class="rowx" data-rm="${i}" aria-label="Usuń kupon">×</button></div>`;
+  }).join("");
+}
+const clean=t=>({id:t.id,game:t.game,date:t.date,plus:!!t.plus,rows:t.rows.filter(r=>r.n.length).map(r=>({n:[...r.n],e:[...(r.e||[])]}))});
+function loadSaved(){
+  const l=store.get("ls.tickets",[]);
+  SAVED=(Array.isArray(l)?l:[]).filter(t=>t&&GAMES[t.game]&&Array.isArray(t.rows)).map(t=>({id:String(t.id),game:t.game,date:/^\d{4}-\d{2}-\d{2}$/.test(t.date||"")?t.date:"",plus:!!t.plus,rows:t.rows.map(r=>({n:ints(r.n,GAMES[t.game].max),e:ints(r.e,GAMES[t.game].emax||0)}))}));
+}
+
+/* ---------- results feed ---------- */
+async function loadResults(){
+  if(Date.now()-lastFetch<5000)return; lastFetch=Date.now();
+  setPill("Odświeżam…",true);
+  try{
+    const r=await fetch(RESULTS_URL+"?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json(), d=(Array.isArray(j.draws)?j.draws:[]).map(validDraw).filter(Boolean);
+    if(!d.length)throw new Error("empty");
+    DRAWS=d;store.set("ls.draws",d);pillFromData();
+  }catch(e){setPill(DRAWS.length?"Offline · zapisane wyniki":"Brak połączenia",true)}
+  renderAll();
+}
+window.onPrivacyStatus=req=>{$("privWrap").classList.toggle("hidden",!req)};
+window.onAppResume=()=>{if(Date.now()-lastFetch>10*60*1000)loadResults()};
+
+/* ---------- scanning (on-device text recognition) ---------- */
+function showStatus(msg,err,spin){const s=$("scanStatus");s.className="status"+(err?" err":"");s.innerHTML=(spin?'<span class="spin"></span>':"")+esc(msg)}
+function hideStatus(){$("scanStatus").className="status hidden"}
+function startScan(src){
+  if(!NATIVE){showStatus("Skanowanie działa w aplikacji na telefonie. Wpisz liczby ręcznie.",true);return}
+  showStatus("Czekam na zdjęcie kuponu…",false,true);
+  try{NATIVE.scan(src)}catch(e){showStatus("Nie udało się otworzyć aparatu.",true)}
+}
+function parseTicket(res){
+  const lines=(Array.isArray(res.lines)?res.lines:[]).filter(l=>l&&typeof l.t==="string").map(l=>({t:l.t,x:+l.x||0,y:+l.y||0,h:Math.max(8,+l.h||20)})).sort((a,b)=>a.y-b.y);
+  const rows=[];
+  for(const l of lines){const r=rows.find(r=>Math.abs(r.y-l.y)<Math.min(r.h,l.h)*0.6);if(r)r.items.push(l);else rows.push({y:l.y,h:l.h,items:[l]})}
+  const texts=rows.map(r=>r.items.sort((a,b)=>a.x-b.x).map(i=>i.t).join(" ").toUpperCase());
+  const full=texts.join("\n");
+  let k=/EURO\s*JACK/.test(full)?"ej":/MINI\s*LOTT?O/.test(full)?"mini":/LOTTO/.test(full)?"lotto":game;
+  const plus=k==="lotto"&&/PLUS/.test(full)&&!/PLUS\W{0,3}NIE\b/.test(full);
+  const dates=[];
+  full.replace(/(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4}|\d{2})(?!\d)/g,(m,d,mo,y,off)=>{y=+y;if(y<100)y+=2000;const dd=new Date(y,mo-1,+d);if(dd.getDate()===+d&&dd.getMonth()===mo-1&&y>=2020&&y<=2100)dates.push({s:iso(dd),off});return m});
+  let date=null; const li=full.search(/LOSOWAN/);
+  if(li>=0){const a=dates.filter(d=>d.off>=li).sort((x,y)=>x.off-y.off)[0];if(a)date=a.s}
+  if(!date&&dates.length)date=dates.map(d=>d.s).sort().pop();
+  const g=GAMES[k], out=[]; let pend=null;
+  for(const t0 of texts){
+    let t=t0.replace(/\d{1,2}[.\-\/]\d{1,2}[.\-\/]\d{2,4}/g," ").replace(/\d{1,2}:\d{2}(:\d{2})?/g," ").replace(/\d+[,.]\d{2}\s*(ZŁ|ZL|PLN)/g," ");
+    t=t.replace(/(?<=\d)O|O(?=\d)/g,"0").replace(/(?<=\d)[IL|]|[IL|](?=\d)/g,"1");
+    if(/\d{3,}/.test(t)&&!/^\s*[A-L]\s*[:.)]/.test(t))continue;
+    const label=/^\s*[A-L]\s*[:.)]/.test(t);
+    const nums=(t.match(/(?<!\d)\d{1,2}(?!\d)/g)||[]).map(Number);
+    if(g.extra){
+      if(pend&&nums.length===2&&nums.every(n=>n>=1&&n<=g.emax)){out.push({n:pend,e:[...new Set(nums)].sort((a,b)=>a-b)});pend=null;continue}
+      pend=null;
+      if(nums.length>=7){const m=nums.slice(0,5),e=nums.slice(5,7);if(new Set(m).size===5&&m.every(n=>n>=1&&n<=50)&&new Set(e).size===2&&e.every(n=>n>=1&&n<=12))out.push({n:[...m].sort((a,b)=>a-b),e:[...e].sort((a,b)=>a-b)});continue}
+      if(nums.length===5&&new Set(nums).size===5&&nums.every(n=>n>=1&&n<=50)&&label)pend=[...nums].sort((a,b)=>a-b);
+      continue;
+    }
+    const v=nums.filter(n=>n>=1&&n<=g.max);
+    const take=label&&v.length>g.pick?v.slice(0,g.pick):v;
+    if(take.length===g.pick&&new Set(take).size===g.pick)out.push({n:[...take].sort((a,b)=>a-b),e:[]});
+  }
+  const seen=new Set(), rowsOut=out.filter(r=>{const key=r.n.join(",")+"|"+r.e.join(",");if(seen.has(key))return false;seen.add(key);return true}).slice(0,12);
+  return {game:k,plus,date,rows:rowsOut};
+}
+window.onNativeScan=res=>{
+  if(!res||res.cancelled){hideStatus();return}
+  if(!res.ok){showStatus("Nie udało się odczytać zdjęcia. Spróbuj ponownie albo wpisz liczby ręcznie.",true);return}
+  const p=parseTicket(res);
+  game=p.game;
+  T={id:"t"+Date.now().toString(36),game:p.game,date:p.date||(findDraw(p.game)||{}).date||"",plus:p.game==="lotto"&&p.plus,rows:p.rows.length?p.rows:[{n:[],e:[]}]};
+  active=0;editing=!p.rows.length;
+  if(p.rows.length)showStatus(`Odczytano ${p.rows.length} zakł. Porównaj liczby z kuponem i popraw, jeśli trzeba.`);
+  else showStatus("Nie rozpoznałem liczb. Zrób zdjęcie z bliska, w dobrym świetle — albo wpisz je poniżej.",true);
+  renderAll();$("ticketSec").scrollIntoView({behavior:"smooth",block:"start"});
+};
+
+/* ---------- disclaimer ---------- */
+function showDisc(force){const m=$("disc");m.hidden=false;$("discOk").textContent=force?"Rozumiem i akceptuję":"Zamknij";$("discOk").focus()}
+$("discOk").addEventListener("click",()=>{store.set("ls.disclaimer",DISC_VER);$("disc").hidden=true});
+
+function renderAll(){renderTabs();renderDraw();renderSlip();renderSaved()}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(!b){const row=e.target.closest(".row[data-row]");if(row&&editing){active=+row.dataset.row;renderSlip()}return}
+  if(b.id==="pill"){lastFetch=0;loadResults();return}
+  if(b.id==="discLink"){showDisc(false);return}
+  if(b.id==="ppLink"){if(NATIVE)NATIVE.openLink(PRIVACY_URL);else window.open(PRIVACY_URL,"_blank");return}
+  if(b.id==="privBtn"){if(NATIVE)NATIVE.showPrivacyOptions();return}
+  if(b.dataset.g){game=b.dataset.g;if(T&&T.game!==game&&!T.rows.some(r=>r.n.length))T=null;renderAll();return}
+  if(b.id==="scanBtn"){startScan("camera");return}
+  if(b.id==="galBtn"){startScan("gallery");return}
+  if(b.id==="manualBtn"){T=newTicket(game);editing=true;active=0;hideStatus();renderAll();$("ticketSec").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(b.dataset.n){toggle("n",+b.dataset.n);return}
+  if(b.dataset.e){toggle("e",+b.dataset.e);return}
+  if(b.dataset.del){T.rows.splice(+b.dataset.del,1);if(!T.rows.length)T.rows.push({n:[],e:[]});active=Math.min(active,T.rows.length-1);renderSlip();return}
+  if(b.id==="tEdit"){editing=!editing;if(editing){const nx=T.rows.findIndex(x=>!complete(x,GAMES[T.game]));active=nx>=0?nx:0}renderSlip();return}
+  if(b.id==="tAdd"){if(T.rows.length<12){T.rows.push({n:[],e:[]});active=T.rows.length-1}renderSlip();return}
+  if(b.id==="tSave"){const c=clean(T);if(!c.rows.length)return;const i=SAVED.findIndex(s=>s.id===c.id);if(i>=0)SAVED[i]=c;else SAVED.unshift(c);SAVED=SAVED.slice(0,60);store.set("ls.tickets",SAVED);renderAll();return}
+  if(b.dataset.open){const t=SAVED[+b.dataset.open];if(t){T=JSON.parse(JSON.stringify(t));T.rows.forEach(r=>r.e=r.e||[]);game=T.game;editing=false;renderAll();$("ticketSec").scrollIntoView({behavior:"smooth",block:"start"})}return}
+  if(b.dataset.rm){SAVED.splice(+b.dataset.rm,1);store.set("ls.tickets",SAVED);renderAll();return}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="drawSel"){viewDate[game]=t.value;renderDraw()}
+  if(t.id==="tDate"){T.date=t.value;renderSlip()}
+  if(t.id==="tPlus"){T.plus=t.checked;renderSlip()}
+  if(t.id==="manualDraw"){
+    const g=GAMES[game],parts=t.value.split("+"),nums=(parts[0].match(/\d+/g)||[]).map(Number);
+    const main=ints(nums,g.max).slice(0,g.pick), extra=g.extra?ints(((parts[1]||nums.slice(g.pick).join(" ")).toString().match(/\d+/g)||[]).map(Number),g.emax).slice(0,g.extra):[];
+    const d=validDraw({game,date:today(),main,extra});
+    if(!d){t.setCustomValidity("Podaj "+g.pick+" liczb"+(g.extra?" + "+g.extra+" euroliczby":""));t.reportValidity();return}
+    t.setCustomValidity("");LOCAL=LOCAL.filter(x=>!(x.game===game&&x.date===d.date));LOCAL.push(d);viewDate[game]=d.date;if(T&&T.game===game)T.date=d.date;renderAll();
+  }
+});
+
+/* ---------- boot ---------- */
+DRAWS=(store.get("ls.draws",[])||[]).map(validDraw).filter(Boolean);
+loadSaved();
+if(window.__DEMO){DRAWS=window.__DEMO.draws.map(validDraw).filter(Boolean);SAVED=window.__DEMO.saved||[];if(window.__DEMO.ticket){T=window.__DEMO.ticket;game=T.game}}
+if(DRAWS.length)pillFromData();
+if(!NATIVE&&!window.__DEMO){$("scanBtn").classList.add("hidden");$("galLine").classList.add("hidden")}
+renderAll();
+if(store.get("ls.disclaimer",null)!==DISC_VER)showDisc(true);
+if(!window.__DEMO)loadResults();
+try{if(NATIVE&&NATIVE.privacyOptionsRequired())window.onPrivacyStatus(true)}catch(e){}
+}
+</script>
+</body>
+</html>

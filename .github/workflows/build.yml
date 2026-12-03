@@ -1,0 +1,57 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Build release bundle (unsigned)
+        run: |
+          set -o pipefail
+          gradle -p android bundleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Publish result to build-output branch
+        if: always()
+        run: |
+          mkdir out
+          cp build.log out/build.log || true
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab out/lotto-skaner-unsigned.aab
+            echo "success ${GITHUB_SHA}" > out/STATUS
+          else
+            echo "failed ${GITHUB_SHA}" > out/STATUS
+          fi
+          cd out
+          git init -q -b build-output
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-output
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: lotto-skaner-unsigned-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
